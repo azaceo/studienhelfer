@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Mindmap · {{ document.title }} &middot; Studienhelfer{% endblock %}
+
+{% block content %}
+<nav class="breadcrumbs" aria-label="Brotkrumen">
+  <a href="{{ url_for('index') }}">Fächer</a>
+  <span aria-hidden="true">/</span>
+  <a href="{{ url_for('subject_detail', subject_id=subject.id) }}">{{ subject.name }}</a>
+  <span aria-hidden="true">/</span>
+  <a href="{{ url_for('document_detail', document_id=document.id) }}">{{ document.title }}</a>
+  <span aria-hidden="true">/</span>
+  <span>Mindmap</span>
+</nav>
+
+<header class="tool-header compact">
+  <div>
+    <p class="eyebrow">Mindmap · {{ subject.name }}</p>
+    <h1>{{ document.title }}</h1>
+    <p class="lead">Hauptäste zeigen die großen Themen, kleinere Knoten die Details. Klicke auf einen Knoten für die Erläuterung.</p>
+  </div>
+  <div class="tool-header-actions">
+    <a class="btn btn-ghost" href="{{ url_for('document_detail', document_id=document.id) }}">Zum Dokument</a>
+  </div>
+</header>
+
+<p class="status tool-status tool-status-global" data-tool-status role="status"></p>
+
+<section class="panel mindmap-panel">
+  {% if map_data %}
+    <script type="application/json" id="mindmap-data">{{ map_data|tojson }}</script>
+    <div class="mindmap-toolbar">
+      <div>
+        <p class="eyebrow">Interaktive Karte</p>
+        <h2>{{ map_data.title or document.title }}</h2>
+      </div>
+      <div class="mindmap-controls">
+        <button type="button" class="btn btn-ghost btn-small" data-mm-zoom-out aria-label="Verkleinern">−</button>
+        <button type="button" class="btn btn-ghost btn-small" data-mm-zoom-reset>Ansicht zurücksetzen</button>
+        <button type="button" class="btn btn-ghost btn-small" data-mm-zoom-in aria-label="Vergrößern">+</button>
+        <button type="button" class="btn btn-primary js-tool-generate"
+                data-url="{{ url_for('generate_mindmap_route', document_id=document.id) }}"
+                data-payload="{}"
+                data-redirect="url"
+                data-confirm="Die gespeicherte Mindmap wird durch eine neue ersetzt. Fortfahren?"
+                data-confirm-title="Mindmap neu erstellen" data-confirm-label="Neu erstellen">
+          Neu generieren
+        </button>
+      </div>
+    </div>
+
+    <div class="mindmap-wrap">
+      <div class="mindmap-canvas" id="mindmap-canvas" role="img"
+           aria-label="Mindmap zu {{ document.title }}"></div>
+      <aside class="mindmap-detail" id="mindmap-detail" aria-live="polite">
+        <p class="eyebrow">Knoten</p>
+        <h3 data-mm-detail-title>{{ map_data.title or document.title }}</h3>
+        <p class="muted" data-mm-detail-text>Klicke auf einen Knoten in der Karte, um seine Beschreibung zu sehen.</p>
+        <div class="mindmap-legend">
+          <span><i class="legend-dot legend-root"></i> Hauptthema</span>
+          <span><i class="legend-dot legend-branch"></i> Hauptast</span>
+          <span><i class="legend-dot legend-leaf"></i> Detail</span>
+        </div>
+      </aside>
+    </div>
+    <p class="mindmap-pan-hint">Karte seitlich scrollen, um alle Äste zu sehen.</p>
+    {% if latest %}
+      <p class="byline">
+        Erstellt am {{ latest.created_at|datum }} · Modell: {{ latest.model }}
+        {% if latest.model.startswith('Lokale') %} · offline ohne KI-Schlüssel{% endif %}
+      </p>
+    {% endif %}
+  {% else %}
+    <div class="empty rich-empty">
+      <span class="empty-icon" aria-hidden="true">⌘</span>
+      <h3>Noch keine Mindmap</h3>
+      <p>Erstellt aus der Erklärung des Dokuments eine Karte mit Hauptthemen und Details.</p>
+      <button type="button" class="btn btn-primary btn-lg js-tool-generate"
+              data-url="{{ url_for('generate_mindmap_route', document_id=document.id) }}"
+              data-payload="{}" data-redirect="url">
+        Mindmap erstellen
+      </button>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

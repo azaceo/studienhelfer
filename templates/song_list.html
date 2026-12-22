@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Lern-Song &middot; Studienhelfer{% endblock %}
+
+{% block content %}
+<header class="page-hero compact">
+  <div>
+    <p class="eyebrow">Lern-Song</p>
+    <h1>Lernstoff als <span class="text-lime">Song.</span></h1>
+    <p class="lead">
+      Wähle ein Dokument und einen Stil. Aus deinem Material entsteht ein
+      Lern-Song mit den wichtigsten Fachbegriffen und einem Refrain.
+    </p>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-secondary" href="{{ url_for('index') }}">Dokument wählen</a>
+  </div>
+</header>
+
+<section class="content-grid cards-2">
+  <div class="panel soft-panel">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">Neuer Song</p>
+        <h2>Aus einem Dokument</h2>
+      </div>
+    </div>
+    {% if documents %}
+      <div class="doc-pick-list">
+        {% for doc in documents %}
+          <a class="doc-pick" href="{{ url_for('document_song', document_id=doc.id) }}">
+            <span>
+              <strong>{{ doc.title }}</strong>
+              <small>{{ doc.subject_name }}</small>
+            </span>
+            <span class="pill pill-lime">Song schreiben</span>
+            <span class="row-arrow" aria-hidden="true">→</span>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty rich-empty">
+        <span class="empty-icon" aria-hidden="true">♪</span>
+        <h3>Noch keine Dokumente</h3>
+        <p>Lege ein Fach an und füge Lernmaterial hinzu.</p>
+        <a class="btn btn-primary btn-small" href="{{ url_for('index') }}">Zu den Fächern</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <aside class="panel soft-panel">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">Zuletzt erstellt</p>
+        <h2>Deine Lern-Songs</h2>
+      </div>
+    </div>
+    {% if recent %}
+      <div class="deck-list">
+        {% for run in recent %}
+          {% if run.document_id %}
+            <a class="deck-row" href="{{ url_for('document_song', document_id=run.document_id, run=run.id) }}">
+              <span class="deck-icon song-icon" aria-hidden="true">♪</span>
+              <span class="deck-info">
+                <strong>{{ run.data.title }}</strong>
+                <span>{{ run.data.style_label or run.variant }} · {{ run.created_at|datum }}</span>
+              </span>
+              <span class="row-arrow" aria-hidden="true">→</span>
+            </a>
+          {% endif %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty rich-empty compact-empty">
+        <span class="empty-icon" aria-hidden="true">♪</span>
+        <h3>Noch kein Song</h3>
+        <p>Wähle links ein Dokument und einen Stil, um den ersten Song zu erstellen.</p>
+      </div>
+    {% endif %}
+
+    <div class="style-preview">
+      <p class="eyebrow">Stile</p>
+      <div class="style-chip-row">
+        {% for key, spec in song_styles.items() %}
+          <span class="style-chip style-chip-static">{{ spec.label }}</span>
+        {% endfor %}
+      </div>
+    </div>
+  </aside>
+</section>
+{% endblock %}

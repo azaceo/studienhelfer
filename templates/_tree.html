@@ -1,0 +1,99 @@
+{# Baum: Thema → PDF → Erklärung / Aufgaben / Tests.
+   full=True: Fachseite mit Upload pro Thema. full=False: Seitenleiste. #}
+{% macro doc_node(document, current_id, full) %}
+  {% set is_current = document.id == current_id %}
+  {% set doc_url = url_for('document_detail', document_id=document.id) %}
+  <li class="tree-doc{% if is_current %} is-current{% endif %}">
+    <a class="tree-doc-link" href="{{ doc_url }}"{% if is_current %} aria-current="page"{% endif %}>
+      <span class="tree-doc-icon" aria-hidden="true">PDF</span>
+      <span class="tree-doc-title">{{ document.title }}</span>
+    </a>
+    {% if full or is_current %}
+      <ul class="tree-leaves">
+        <li><a href="{{ doc_url }}#erklaerung" data-tab-link="erklaerung">
+          <span class="leaf-dot{% if document.has_explanation %} is-done{% endif %}" aria-hidden="true"></span>Erklärung</a></li>
+        <li><a href="{{ doc_url }}#originalaufgaben" data-tab-link="originalaufgaben">
+          <span class="leaf-dot{% if document.exercise_count %} is-done{% endif %}" aria-hidden="true"></span>Aufgaben{% if document.exercise_count %} <span class="leaf-count">{{ document.exercise_count }}</span>{% endif %}</a></li>
+        <li><a href="{{ doc_url }}#tests" data-tab-link="tests">
+          <span class="leaf-dot{% if document.test_count %} is-done{% endif %}" aria-hidden="true"></span>Tests{% if document.test_count %} <span class="leaf-count">{{ document.test_count }}</span>{% endif %}</a></li>
+      </ul>
+    {% endif %}
+  </li>
+{% endmacro %}
+
+{% macro upload_target(subject, topic_id, label) %}
+  <form method="post" action="{{ url_for('upload_pdf', subject_id=subject.id) }}"
+        enctype="multipart/form-data" class="upload-form tree-upload">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if topic_id %}<input type="hidden" name="topic_id" value="{{ topic_id }}">{% endif %}
+    <label class="tree-add">
+      <input type="file" name="pdf" accept="application/pdf,.pdf" multiple required data-autosubmit>
+      <span class="drop-title">{{ label }}</span>
+    </label>
+  </form>
+{% endmacro %}
+
+{% macro tree(subject, tree, current_id=None, current_topic_id=None, full=False) %}
+  <div class="tree{% if full %} tree-full{% endif %}">
+    {% for node in tree.topics %}
+      {% set t = node.topic %}
+      {% set has_current = current_id and node.documents|selectattr('id', 'equalto', current_id)|list %}
+      <details class="tree-topic" id="thema-{{ t.id }}" data-drop-topic
+               {% if full or has_current %}open{% endif %}>
+        <summary>
+          <span class="tree-caret" aria-hidden="true"></span>
+          <span class="tree-topic-name">{{ t.name }}</span>
+          <span class="tree-topic-count">{{ node.documents|length }}</span>
+        </summary>
+        {% if node.documents %}
+          <ul class="tree-docs">
+            {% for document in node.documents %}{{ doc_node(document, current_id, full) }}{% endfor %}
+          </ul>
+        {% elif full %}
+          <p class="tree-empty">Noch keine PDFs in diesem Thema.</p>
+        {% endif %}
+        {% if full %}
+          <div class="tree-topic-actions">
+            {{ upload_target(subject, t.id, "+ PDFs hinzufügen") }}
+            <form method="post" action="{{ url_for('delete_topic', topic_id=t.id) }}"
+                  data-confirm="Thema „{{ t.name }}“ löschen? Die PDFs bleiben erhalten und landen unter „Ohne Thema“."
+                  data-confirm-title="Thema löschen" data-confirm-label="Löschen" data-confirm-danger="true">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="link-button">Thema löschen</button>
+            </form>
+          </div>
+        {% endif %}
+      </details>
+    {% endfor %}
+
+    {% if tree.loose or (full and not tree.topics) %}
+      <details class="tree-topic tree-loose" data-drop-topic open>
+        <summary>
+          <span class="tree-caret" aria-hidden="true"></span>
+          <span class="tree-topic-name">Ohne Thema</span>
+          <span class="tree-topic-count">{{ tree.loose|length }}</span>
+        </summary>
+        {% if tree.loose %}
+          <ul class="tree-docs">
+            {% for document in tree.loose %}{{ doc_node(document, current_id, full) }}{% endfor %}
+          </ul>
+        {% endif %}
+        {% if full %}
+          <div class="tree-topic-actions">
+            {{ upload_target(subject, None, "+ PDFs hinzufügen") }}
+          </div>
+        {% endif %}
+      </details>
+    {% endif %}
+
+    {% if full %}
+      <form method="post" action="{{ url_for('create_topic', subject_id=subject.id) }}" class="new-topic">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label class="sr-only" for="topic-name">Neues Thema</label>
+        <input id="topic-name" type="text" name="name" maxlength="80"
+               placeholder="Neues Thema, z. B. Atomaufbau" required>
+        <button type="submit" class="btn btn-ghost">Thema anlegen</button>
+      </form>
+    {% endif %}
+  </div>
+{% endmacro %}

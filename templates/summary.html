@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Zusammenfassung · {{ document.title }} &middot; Studienhelfer{% endblock %}
+
+{% block content %}
+<nav class="breadcrumbs" aria-label="Brotkrumen">
+  <a href="{{ url_for('index') }}">Fächer</a>
+  <span aria-hidden="true">/</span>
+  <a href="{{ url_for('subject_detail', subject_id=subject.id) }}">{{ subject.name }}</a>
+  <span aria-hidden="true">/</span>
+  <a href="{{ url_for('document_detail', document_id=document.id) }}">{{ document.title }}</a>
+  <span aria-hidden="true">/</span>
+  <span>Zusammenfassung</span>
+</nav>
+
+<header class="tool-header compact">
+  <div>
+    <p class="eyebrow">Zusammenfassung · {{ subject.name }}</p>
+    <h1>{{ document.title }}</h1>
+    <p class="lead">Derselbe Stoff in drei Längen: schnelle Wiederholung, Überblick oder ausführliche Lernnotizen.</p>
+  </div>
+  <div class="tool-header-actions">
+    <a class="btn btn-ghost" href="{{ url_for('document_detail', document_id=document.id) }}">Zum Dokument</a>
+  </div>
+</header>
+
+{% set spec = summary_lengths[active_length] %}
+{% set run = runs[active_length] %}
+
+<section class="panel summary-panel">
+  <div class="seg-tabs" role="tablist" aria-label="Länge der Zusammenfassung">
+    {% for key, item in summary_lengths.items() %}
+      <a class="seg-tab{% if key == active_length %} is-active{% endif %}"
+         role="tab" aria-selected="{{ 'true' if key == active_length else 'false' }}"
+         href="{{ url_for('document_summary', document_id=document.id, length=key) }}">
+        <strong>{{ item.label }}</strong>
+        <span>{{ item.hint }}</span>
+      </a>
+    {% endfor %}
+  </div>
+
+  <div class="tool-toolbar">
+    <div>
+      <p class="eyebrow">{{ spec.label }}</p>
+      <p class="hint">{{ spec.hint }}. Grundlage ist ausschließlich dieses Dokument.</p>
+    </div>
+    <button type="button" class="btn btn-primary js-tool-generate"
+            data-url="{{ url_for('generate_summary_route', document_id=document.id) }}"
+            data-payload='{"length": "{{ active_length }}"}'
+            data-redirect="url"
+            {% if run %}data-confirm="Die gespeicherte {{ spec.label }}-Zusammenfassung wird durch eine neue ersetzt. Fortfahren?"
+            data-confirm-title="Neu erstellen" data-confirm-label="Neu erstellen"{% endif %}>
+      {% if run %}Neu erstellen{% else %}Zusammenfassung erstellen{% endif %}
+    </button>
+  </div>
+  <p class="status tool-status" data-tool-status role="status"></p>
+
+  {% if run %}
+    <article class="prose summary-prose">
+      {{ run.data.text|markdown|safe }}
+    </article>
+    <p class="byline">
+      Erstellt am {{ run.created_at|datum }} · Modell: {{ run.model }}
+      {% if run.model.startswith('Lokale') %} · offline ohne KI-Schlüssel{% endif %}
+    </p>
+  {% else %}
+    <div class="empty rich-empty">
+      <span class="empty-icon" aria-hidden="true">≡</span>
+      <h3>Noch keine {{ spec.label }}-Zusammenfassung</h3>
+      <p>Klicke auf „Zusammenfassung erstellen“, um diesen Umfang aus dem Dokument zu erstellen.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Quiz &middot; Studienhelfer{% endblock %}
+
+{% block content %}
+<header class="page-hero compact">
+  <div>
+    <p class="eyebrow">Quiz</p>
+    <h1>Wissen <span class="text-lime">testen.</span></h1>
+    <p class="lead">
+      Beantworte Multiple-Choice- und offene Fragen im Browser. Du erhältst
+      sofort Feedback und siehst deinen Schnitt über alle Versuche.
+    </p>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-secondary" href="{{ url_for('index') }}">Fächer öffnen</a>
+  </div>
+</header>
+
+<section class="panel soft-panel">
+  <div class="panel-head">
+    <div>
+      <p class="eyebrow">Verfügbare Quizze</p>
+      <h2>Aus deinen Tests</h2>
+    </div>
+  </div>
+
+  {% if tests %}
+    <div class="deck-list">
+      {% for test in tests %}
+        <article class="quiz-row">
+          <div class="deck-info">
+            <strong>{{ test.document_title }}</strong>
+            <span>{{ test.subject_name }} · Test vom {{ test.created_at|datum }} · {{ test.question_count }} Fragen</span>
+          </div>
+          {% if test.last_attempt %}
+            <span class="pill pill-lime">
+              Zuletzt {{ test.last_attempt.score }}/{{ test.last_attempt.total }}
+            </span>
+          {% else %}
+            <span class="pill">noch nicht bearbeitet</span>
+          {% endif %}
+          <a class="btn btn-primary btn-small" href="{{ url_for('quiz_page', test_id=test.id) }}">Starten <span aria-hidden="true">→</span></a>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty rich-empty">
+      <span class="empty-icon" aria-hidden="true">?</span>
+      <h3>Noch kein Quiz vorhanden</h3>
+      <p>Öffne ein Dokument und erstelle im Bereich „Tests“ 5, 10 oder 15 Fragen.</p>
+    </div>
+  {% endif %}
+</section>
+
+<section class="panel soft-panel">
+  <div class="panel-head">
+    <div>
+      <p class="eyebrow">Schnellstart</p>
+      <h2>Test aus einem Dokument erstellen</h2>
+    </div>
+  </div>
+  {% if documents %}
+    <div class="doc-pick-list">
+      {% for doc in documents %}
+        <a class="doc-pick" href="{{ url_for('document_detail', document_id=doc.id) }}#tests">
+          <span>
+            <strong>{{ doc.title }}</strong>
+            <small>{{ doc.subject_name }}</small>
+          </span>
+          <span class="pill{% if doc.test_count %} pill-lime{% endif %}">
+            {% if doc.test_count %}{{ doc.test_count }} {% if doc.test_count == 1 %}Test{% else %}Tests{% endif %}{% else %}+ Test{% endif %}
+          </span>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="muted">Lege zuerst ein Fach mit einem Dokument an.</p>
+    <a class="btn btn-primary btn-small" href="{{ url_for('index') }}">Zu den Fächern</a>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Quiz · {{ test.document_title }} &middot; Studienhelfer{% endblock %}
+
+{% block content %}
+<nav class="breadcrumbs" aria-label="Brotkrumen">
+  <a href="{{ url_for('index') }}">Fächer</a>
+  <span aria-hidden="true">/</span>
+  <a href="{{ url_for('subject_detail', subject_id=test.subject_id) }}">{{ test.subject_name }}</a>
+  <span aria-hidden="true">/</span>
+  <a href="{{ url_for('document_detail', document_id=test.document_id) }}#tests">{{ test.document_title }}</a>
+  <span aria-hidden="true">/</span>
+  <span>Quiz</span>
+</nav>
+
+<header class="tool-header compact">
+  <div>
+    <p class="eyebrow">Quiz · {{ test.subject_name }}</p>
+    <h1>{{ test.document_title }}</h1>
+    <p class="lead">{{ test.question_count }} Fragen · erstellt am {{ test.created_at|datum }} · interaktiver Quiz-Modus.</p>
+  </div>
+  <div class="tool-header-actions">
+    <a class="btn btn-ghost" href="{{ url_for('quiz_list') }}">Quiz-Übersicht</a>
+  </div>
+</header>
+
+<div class="quiz-layout">
+  <section class="panel quiz-panel" id="quiz-app" data-attempt-url="{{ url_for('quiz_attempt', test_id=test.id) }}">
+    <script type="application/json" id="quiz-data">{{ payload|tojson }}</script>
+
+    <div class="quiz-intro" data-quiz-intro>
+      <div class="quiz-intro-art" aria-hidden="true">
+        <span>?</span>
+      </div>
+      <p class="eyebrow">Quiz starten</p>
+      <h2>{{ test.question_count }} Fragen</h2>
+      <p class="hint">
+        Multiple-Choice-Fragen werden automatisch geprüft. Offene Fragen deckst
+        du über die Musterlösung auf und bewertest deine Antwort selbst.
+      </p>
+      <button type="button" class="btn btn-primary btn-lg" data-quiz-begin>Quiz starten <span aria-hidden="true">→</span></button>
+    </div>
+
+    <div class="quiz-run" data-quiz-run hidden>
+      <div class="quiz-topbar">
+        <span class="pill" data-quiz-counter>Frage 1 von {{ test.question_count }}</span>
+        <span class="quiz-score" data-quiz-score>0 richtig</span>
+      </div>
+      <div class="quiz-progress" aria-hidden="true"><span data-quiz-progress style="width: 0%"></span></div>
+      <div class="quiz-question-body" data-quiz-question></div>
+      <div class="quiz-feedback" data-quiz-feedback hidden></div>
+      <div class="quiz-actions">
+        <button type="button" class="btn btn-ghost" data-quiz-quit>Beenden</button>
+        <button type="button" class="btn btn-primary" data-quiz-next hidden>Weiter <span aria-hidden="true">→</span></button>
+      </div>
+    </div>
+
+    <div class="quiz-result" data-quiz-result hidden>
+      <div class="result-ring" data-quiz-ring><span data-quiz-result-score>0</span><small data-quiz-result-total>von 0</small></div>
+      <p class="eyebrow">Ergebnis</p>
+      <h2 data-quiz-result-title>Quiz abgeschlossen</h2>
+      <p class="hint" data-quiz-result-text></p>
+      <div class="quiz-result-actions">
+        <button type="button" class="btn btn-primary" data-quiz-retry>Nochmal versuchen</button>
+        <a class="btn btn-ghost" href="{{ url_for('quiz_page', test_id=test.id) }}">Übersicht aktualisieren</a>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel study-side">
+    <div class="side-section">
+      <div class="side-title-row">
+        <h2>Deine Versuche</h2>
+        <span class="pill">{{ attempts|length }}</span>
+      </div>
+      {% if attempts %}
+        <div class="attempt-list">
+          {% for attempt in attempts %}
+            <article class="attempt-row">
+              <div class="attempt-score">
+                <strong>{{ attempt.score }}</strong><small>/ {{ attempt.total }}</small>
+              </div>
+              <div class="attempt-info">
+                <strong>
+                  {% set percent = ((attempt.score / attempt.total * 100)|round|int) if attempt.total else 0 %}
+                  {{ percent }}%
+                </strong>
+                <span>{{ attempt.created_at|datum }}</span>
+                <div class="attempt-bar"><i style="width: {{ percent }}%"></i></div>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted">Noch kein Versuch. Dein erstes Ergebnis erscheint nach dem Quiz hier.</p>
+      {% endif %}
+    </div>
+    <div class="side-section">
+      <h2>Test-Übersicht</h2>
+      <p class="hint">Alle Fragen und Musterlösungen stehen auch auf der Dokumentseite.</p>
+      <a class="btn btn-secondary btn-small" href="{{ url_for('document_detail', document_id=test.document_id) }}#tests">Antworten ansehen</a>
+    </div>
+  </aside>
+</div>
+{% endblock %}

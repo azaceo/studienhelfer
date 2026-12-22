@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Mindmap &middot; Studienhelfer{% endblock %}
+
+{% block content %}
+<header class="page-hero compact">
+  <div>
+    <p class="eyebrow">Mindmap</p>
+    <h1>Kapitel als <span class="text-lime">interaktive Karte.</span></h1>
+    <p class="lead">
+      Erstelle aus einem Kapitel eine Karte mit Hauptthema, Ästen und Details.
+      Klicke auf einen Knoten, um die Erläuterung zu lesen.
+    </p>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-secondary" href="{{ url_for('index') }}">Fächer öffnen</a>
+  </div>
+</header>
+
+<section class="panel soft-panel">
+  <div class="panel-head">
+    <div>
+      <p class="eyebrow">Alle Dokumente</p>
+      <h2>Mindmap wählen</h2>
+    </div>
+  </div>
+
+  {% if documents %}
+    <div class="doc-pick-list">
+      {% for doc in documents %}
+        <a class="doc-pick" href="{{ url_for('document_mindmap', document_id=doc.id) }}">
+          <span>
+            <strong>{{ doc.title }}</strong>
+            <small>{{ doc.subject_name }}{% if doc.last_created %} · zuletzt {{ doc.last_created|datum }}{% endif %}</small>
+          </span>
+          {% if doc.run_count %}
+            <span class="pill pill-lime">{{ doc.run_count }} gespeichert</span>
+          {% else %}
+            <span class="pill">erstellen</span>
+          {% endif %}
+          <span class="row-arrow" aria-hidden="true">→</span>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty rich-empty">
+      <span class="empty-icon" aria-hidden="true">⌘</span>
+      <h3>Noch keine Dokumente</h3>
+      <p>Lege ein Fach an und lade ein PDF hoch, um eine Mindmap zu erstellen.</p>
+      <a class="btn btn-primary btn-small" href="{{ url_for('index') }}">Zu den Fächern</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

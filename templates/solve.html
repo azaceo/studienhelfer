@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Aufgaben lösen &middot; Studienhelfer{% endblock %}
+
+{% block content %}
+<header class="page-hero compact solve-hero">
+  <div>
+    <p class="eyebrow">Aufgaben lösen</p>
+    <h1>Lösungswege <span class="text-lime">Schritt für Schritt.</span></h1>
+    <p class="lead">
+      Gib eine Aufgabe ein und wähle optional ein Dokument als Kontext.
+      Du erhältst den Lösungsweg mit Regeln, Zwischenschritten und einer kurzen Probe.
+    </p>
+  </div>
+  <div class="solve-hero-art" aria-hidden="true">
+    <div class="math-line"><span>f(x)</span> = x² − 5x + 6</div>
+    <div class="math-step"><i>1</i> Nullstellen suchen</div>
+    <div class="math-step"><i>2</i> Faktorisieren: (x−2)(x−3)</div>
+    <div class="math-step"><i>3</i> Probe: f(2)=0 ✓</div>
+  </div>
+</header>
+
+<div class="solve-layout">
+  <section class="panel solve-panel">
+    <form class="stack-form" data-solve-form data-url="{{ url_for('solve_submit') }}">
+      <label class="field-label" for="solve-question">Deine Aufgabe oder Frage</label>
+      <textarea id="solve-question" name="question" rows="5" maxlength="5000" required
+                placeholder="z. B. Bestimme die Nullstellen von f(x) = x² − 5x + 6 ohne Taschenrechner.">{{ run.data.question if run else '' }}</textarea>
+      <div class="form-row form-row-end">
+        <div>
+          <label class="field-label" for="solve-doc">Dokument-Kontext (optional)</label>
+          <select id="solve-doc" name="document_id">
+            <option value="">Ohne Dokument</option>
+            {% for doc in documents %}
+              <option value="{{ doc.id }}"
+                {% if (run and run.document_id == doc.id) or (not run and selected_document_id == doc.id) %}selected{% endif %}>
+                {{ doc.subject_name }} · {{ doc.title }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg" data-solve-submit>Aufgabe lösen <span aria-hidden="true">→</span></button>
+      </div>
+      <p class="status" data-solve-status role="status"></p>
+    </form>
+
+    {% if run %}
+      <article class="solve-result">
+        <header class="result-head">
+          <div>
+            <p class="eyebrow">Lösung</p>
+            <p class="result-question">{{ run.data.question }}</p>
+          </div>
+          <span class="pill">{{ run.model }}</span>
+        </header>
+        <div class="prose">{{ run.data.answer|markdown|safe }}</div>
+        <p class="byline">
+          {% if run.data.document_title %}
+            Mit Kontext: {{ run.data.subject_name }} · {{ run.data.document_title }} ·
+          {% endif %}
+          {{ run.created_at|datum }}
+        </p>
+      </article>
+    {% endif %}
+  </section>
+
+  <aside class="panel study-side">
+    <div class="side-section">
+      <div class="side-title-row">
+        <h2>Letzte Aufgaben</h2>
+        <span class="pill">{{ history|length }}</span>
+      </div>
+      {% if history %}
+        <div class="history-list">
+          {% for item in history %}
+            <a class="history-row{% if run and run.id == item.id %} is-active{% endif %}"
+               href="{{ url_for('solve_page', run=item.id, document_id=item.document_id) }}">
+              <span class="history-dot" aria-hidden="true"></span>
+              <span class="history-copy">
+                <strong>{{ item.data.question }}</strong>
+                <small>{{ item.created_at|datum }}{% if item.data.document_title %} · {{ item.data.document_title }}{% endif %}</small>
+              </span>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted">Noch keine Aufgaben gelöst. Deine letzten Fragen erscheinen hier.</p>
+      {% endif %}
+    </div>
+    <div class="side-section">
+      <h2>Hinweise</h2>
+      <p class="hint">
+        Schreibe die Aufgabe möglichst vollständig ab. Mit einem Dokument als
+        Kontext werden Schreibweise, Fachbegriffe und der aktuelle Stoff berücksichtigt.
+      </p>
+      <div class="tip-card">
+        <strong>Ohne Taschenrechner?</strong>
+        <p>Schreib es dazu; dann werden alle Rechenschritte für die Lösung auf Papier gezeigt.</p>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Lern-Song · {{ document.title }} &middot; Studienhelfer{% endblock %}
+
+{% block content %}
+{% set active_style = latest.data.style if latest and latest.data.style in song_styles else '' %}
+<nav class="breadcrumbs" aria-label="Brotkrumen">
+  <a href="{{ url_for('index') }}">Fächer</a>
+  <span aria-hidden="true">/</span>
+  <a href="{{ url_for('subject_detail', subject_id=subject.id) }}">{{ subject.name }}</a>
+  <span aria-hidden="true">/</span>
+  <a href="{{ url_for('document_detail', document_id=document.id) }}">{{ document.title }}</a>
+  <span aria-hidden="true">/</span>
+  <span>Lern-Song</span>
+</nav>
+
+<header class="tool-header compact">
+  <div>
+    <p class="eyebrow">Lern-Song · {{ subject.name }}</p>
+    <h1>{{ document.title }}</h1>
+    <p class="lead">Wähle einen Stil und erstelle einen Lern-Song. Die Wiedergabe erfolgt im Browser mit Sprachstimme und Beat.</p>
+  </div>
+  <div class="tool-header-actions">
+    <a class="btn btn-ghost" href="{{ url_for('document_detail', document_id=document.id) }}">Zum Dokument</a>
+  </div>
+</header>
+
+<div class="song-layout">
+  <section class="panel song-panel" id="song-app"
+           data-generate-url="{{ url_for('generate_song_route', document_id=document.id) }}">
+    <div class="style-picker" role="group" aria-label="Musikstil">
+      {% for key, spec in song_styles.items() %}
+        <button type="button" class="style-chip{% if active_style == key %} is-active{% endif %}"
+                data-song-style="{{ key }}"
+                data-style-label="{{ spec.label }}"
+                data-style-hint="{{ spec.hint }}"
+                aria-pressed="{{ 'true' if active_style == key else 'false' }}">
+          <strong>{{ spec.label }}</strong>
+          <small>{{ spec.hint }}</small>
+        </button>
+      {% endfor %}
+    </div>
+
+    <div class="tool-toolbar song-toolbar">
+      <p class="hint" data-song-style-hint>
+        {% if active_style %}{{ song_styles[active_style].hint }}{% else %}Wähle einen Stil für deinen Song.{% endif %}
+      </p>
+      <button type="button" class="btn btn-primary js-song-generate"
+              data-url="{{ url_for('generate_song_route', document_id=document.id) }}"
+              data-redirect="url">
+        {% if latest %}Neuen Song erstellen{% else %}Song erstellen{% endif %}
+      </button>
+    </div>
+    <p class="status tool-status" data-tool-status role="status"></p>
+
+    {% if latest %}
+      <script type="application/json" id="song-data">{{ {"title": latest.data.title, "lyrics": latest.data.lyrics, "style": latest.data.style}|tojson }}</script>
+      <article class="song-result" data-song-result>
+        <header class="song-result-head">
+          <div>
+            <p class="eyebrow">Dein Lern-Song · {{ latest.data.style_label or latest.variant }}</p>
+            <h2>{{ latest.data.title }}</h2>
+          </div>
+          <button type="button" class="btn btn-secondary song-play-btn" data-song-toggle>
+            <span data-song-toggle-label>Lern-Song abspielen</span>
+            <span class="play-glyph" aria-hidden="true">▶</span>
+          </button>
+        </header>
+
+        <div class="song-wave" data-song-wave aria-hidden="true">
+          {% for i in range(24) %}<i style="--h: {{ [26, 58, 38, 82, 46, 68, 34, 92, 52, 74, 42, 64][i % 12] }}%"></i>{% endfor %}
+        </div>
+
+        <div class="lyrics" data-song-lyrics>
+          {% for line in latest.data.lyrics.split('\n') %}
+            {% if line.strip() %}
+              <span class="lyric-line{% if line.strip().startswith('[') and line.strip().endswith(']') %} is-section{% endif %}">{{ line }}</span>
+            {% else %}
+              <span class="lyric-gap" aria-hidden="true"></span>
+            {% endif %}
+          {% endfor %}
+        </div>
+
+        <footer class="song-meta">
+          <span>Erstellt am {{ latest.created_at|datum }}</span>
+          <span>Modell: {{ latest.model }}</span>
+          <span>Wiedergabe: lokale Browser-Sprachstimme + Web-Audio-Beat</span>
+        </footer>
+      </article>
+    {% else %}
+      <div class="empty rich-empty">
+        <span class="empty-icon" aria-hidden="true">♪</span>
+        <h3>Noch kein Song für dieses Dokument</h3>
+        <p>Wähle oben einen Stil und klicke auf „Song erstellen“. Der Text basiert auf der Erklärung und dem PDF-Inhalt.</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <aside class="panel study-side">
+    <div class="side-section">
+      <div class="side-title-row">
+        <h2>Frühere Lern-Songs</h2>
+        <span class="pill">{{ history|length }}</span>
+      </div>
+      {% if history %}
+        <div class="history-list">
+          {% for item in history %}
+            <a class="history-row{% if latest and item.id == latest.id %} is-active{% endif %}"
+               href="{{ url_for('document_song', document_id=document.id, run=item.id) }}">
+              <span class="history-dot" aria-hidden="true"></span>
+              <span class="history-copy">
+                <strong>{{ item.data.title }}</strong>
+                <small>{{ item.data.style_label or item.variant }} · {{ item.created_at|datum }}</small>
+              </span>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted">Sobald du einen Song erstellst, erscheint er hier in deinem Verlauf.</p>
+      {% endif %}
+    </div>
+    <div class="side-section">
+      <h2>Hinweis</h2>
+      <p class="hint">
+        Wechsle den Stil für mehrere Versionen desselben Stoffs – zum Beispiel
+        Rap für Begriffe oder Ballade für Definitionen. Bewertungen aus den
+        Flashcards zeigen, welche Fakten noch unsicher sind.
+      </p>
+    </div>
+  </aside>
+</div>
+{% endblock %}

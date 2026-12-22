@@ -1,0 +1,443 @@
+{% extends "base.html" %}
+{% from "_tree.html" import tree as render_tree with context %}
+{% block title %}{{ document.title }} &middot; {{ subject.name }}{% endblock %}
+
+{% block content %}
+<div class="doc-layout">
+<aside class="doc-sidebar" aria-label="Themen">
+  <details class="sidebar-toggle" open>
+    <summary>
+      <a class="sidebar-subject" href="{{ url_for('subject_detail', subject_id=subject.id) }}">{{ subject.name }}</a>
+    </summary>
+    {{ render_tree(subject, tree, current_id=document.id) }}
+  </details>
+</aside>
+
+<div class="doc-main-col">
+<nav class="breadcrumbs" aria-label="Brotkrumen">
+  <a href="{{ url_for('index') }}">Fächer</a>
+  <span aria-hidden="true">/</span>
+  <a href="{{ url_for('subject_detail', subject_id=subject.id) }}">{{ subject.name }}</a>
+  {% if topic %}
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for('subject_detail', subject_id=subject.id) }}#thema-{{ topic.id }}">{{ topic.name }}</a>
+  {% endif %}
+  <span aria-hidden="true">/</span>
+  <span>{{ document.title }}</span>
+</nav>
+
+<header class="document-header">
+  <div class="document-title">
+    <h1>{{ document.title }}</h1>
+    <p class="meta">
+      {{ document.page_count }} {% if document.page_count == 1 %}Seite{% else %}Seiten{% endif %}
+      &middot; hochgeladen {{ document.created_at|datum }}
+    </p>
+    {% if topics %}
+      <form method="post" action="{{ url_for('move_document', document_id=document.id) }}" class="topic-move">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label for="topic-select">Thema</label>
+        <select id="topic-select" name="topic_id" data-autosubmit-select>
+          <option value="">Ohne Thema</option>
+          {% for t in topics %}
+            <option value="{{ t.id }}"{% if topic and topic.id == t.id %} selected{% endif %}>{{ t.name }}</option>
+          {% endfor %}
+        </select>
+        <noscript><button type="submit" class="btn btn-ghost btn-small">OK</button></noscript>
+      </form>
+    {% endif %}
+  </div>
+  <div class="header-actions">
+    <a class="btn btn-ghost" href="{{ url_for('document_pdf', document_id=document.id) }}"
+       target="_blank" rel="noopener">Original-PDF</a>
+    <form method="post" action="{{ url_for('delete_document', document_id=document.id) }}"
+          data-confirm="Dieses Dokument mit Erklärung, Aufgaben und Tests löschen?"
+          data-confirm-title="Dokument löschen"
+          data-confirm-label="Löschen" data-confirm-danger="true">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="btn btn-danger-ghost">Löschen</button>
+    </form>
+  </div>
+</header>
+
+<section class="tool-dock" aria-labelledby="tool-dock-title">
+  <div class="tool-dock-head">
+    <div>
+      <p class="eyebrow">Werkzeuge</p>
+      <h2 id="tool-dock-title">Inhalte aus diesem Dokument</h2>
+    </div>
+    <span class="tool-dock-meta">
+      {% if tool_stats.cards %}
+        {{ tool_stats.cards }} Karten · {{ tool_stats.due }} fällig · {{ tool_stats.mastery }}% gemeistert
+      {% else %}
+        PDF-Text und Erklärung bilden die gemeinsame Grundlage.
+      {% endif %}
+    </span>
+  </div>
+  <div class="tool-grid">
+    <a class="tool-card tool-card-flashcards" href="{{ url_for('document_flashcards', document_id=document.id) }}">
+      <span class="tool-card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="M7 9h6M7 13h4M20 7v10a2 2 0 0 1-2 2"/></svg>
+      </span>
+      <span class="tool-card-copy">
+        <strong>Flashcards</strong>
+        <small>Wiederholungen nach Plan</small>
+      </span>
+      <span class="tool-card-status{% if tool_stats.due %} is-lime{% endif %}">
+        {% if tool_stats.cards %}{{ tool_stats.cards }} Karten{% if tool_stats.due %} · {{ tool_stats.due }} fällig{% endif %}{% else %}Deck erstellen{% endif %}
+      </span>
+    </a>
+
+    <a class="tool-card tool-card-quiz" href="{% if tests %}{{ url_for('quiz_page', test_id=tests[0].id) }}{% else %}#tests{% endif %}">
+      <span class="tool-card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="16" rx="3"/></svg>
+      </span>
+      <span class="tool-card-copy">
+        <strong>Quiz</strong>
+        <small>Fragen beantworten und Punkte sammeln</small>
+      </span>
+      <span class="tool-card-status{% if tests %} is-blue{% endif %}">
+        {% if tests %}{{ tests|length }} {% if tests|length == 1 %}Test{% else %}Tests{% endif %} · starten{% else %}Test erstellen{% endif %}
+      </span>
+    </a>
+
+    <a class="tool-card tool-card-summary" href="{{ url_for('document_summary', document_id=document.id) }}">
+      <span class="tool-card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 11h12M4 16h8M4 21h5"/></svg>
+      </span>
+      <span class="tool-card-copy">
+        <strong>Zusammenfassung</strong>
+        <small>Kurz, mittel oder ausführlich</small>
+      </span>
+      <span class="tool-card-status{% if has_summary %} is-mint{% endif %}">
+        {% if has_summary %}Gespeichert{% else %}Erstellen{% endif %}
+      </span>
+    </a>
+
+    <a class="tool-card tool-card-mindmap" href="{{ url_for('document_mindmap', document_id=document.id) }}">
+      <span class="tool-card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M12 7v4M12 11l-5 5M12 11l5 5"/></svg>
+      </span>
+      <span class="tool-card-copy">
+        <strong>Mindmap</strong>
+        <small>Zusammenhänge als Karte</small>
+      </span>
+      <span class="tool-card-status">
+        {% if has_mindmap %}Gespeichert · öffnen{% else %}Erstellen{% endif %}
+      </span>
+    </a>
+
+    <a class="tool-card tool-card-solve" href="{{ url_for('solve_page', document_id=document.id) }}">
+      <span class="tool-card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4V5z"/><path d="M8 9h8M8 12h5"/></svg>
+      </span>
+      <span class="tool-card-copy">
+        <strong>Aufgaben lösen</strong>
+        <small>Lösungsweg mit Dokument-Kontext</small>
+      </span>
+      <span class="tool-card-status">
+        Frage stellen
+      </span>
+    </a>
+
+    <a class="tool-card tool-card-song" href="{{ url_for('document_song', document_id=document.id) }}">
+      <span class="tool-card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>
+      </span>
+      <span class="tool-card-copy">
+        <strong>Lern-Song</strong>
+        <small>Fachbegriffe als Lern-Song</small>
+      </span>
+      <span class="tool-card-status">
+        {% if has_song %}Gespeichert · öffnen{% else %}Song schreiben{% endif %}
+      </span>
+    </a>
+  </div>
+</section>
+
+{% if video_channel %}
+  <div class="video-links" data-video-url="{{ url_for('document_videos', document_id=document.id) }}">
+    <span class="video-label"><span class="video-icon" aria-hidden="true">▶</span> Videos von {{ video_channel.label }}</span>
+    <span class="video-chips" data-video-chips>
+      {% for link in video_links %}
+        <a class="video-chip" href="{{ link.url }}" target="_blank" rel="noopener">{{ link.query }} ↗</a>
+      {% else %}
+        <span class="video-note" data-video-pending>Suchbegriffe werden erstellt …</span>
+      {% endfor %}
+    </span>
+  </div>
+{% endif %}
+
+{% if document.page_count > document.processed_pages %}
+  <div class="notice">
+    Dieses Dokument wurde mit einer früheren Seitenbegrenzung verarbeitet
+    ({{ document.processed_pages }} von {{ document.page_count }} Seiten).
+    Lade es erneut hoch, um alle Seiten zu analysieren.
+  </div>
+{% endif %}
+{% if large_request_warning %}
+  <div class="notice">
+    Geschätzte KI-Anfragen für Erklärung und Test:
+    <strong>{{ estimated_requests }}</strong>. Bei großen Dokumenten kann die
+    Verarbeitung einige Minuten dauern und API-Kosten verursachen.
+  </div>
+{% endif %}
+{% if image_note %}
+  <div class="notice notice-warning">
+    {{ image_note }}
+  </div>
+{% endif %}
+
+<nav class="tabs" aria-label="Bereiche">
+  <a href="#erklaerung" class="tab">Erklärung</a>
+  <a href="#originalaufgaben" class="tab">Aufgaben{% if exercises %} <span class="tab-count">{{ exercises|length }}</span>{% endif %}</a>
+  <a href="#tests" class="tab">Tests{% if tests %} <span class="tab-count">{{ tests|length }}</span>{% endif %}</a>
+</nav>
+
+<section class="panel" id="erklaerung">
+  <div class="panel-head">
+    <div>
+      <h2>Erklärung</h2>
+    </div>
+    {% if explanation %}
+      <button type="button" class="btn btn-ghost js-explain"
+              data-url="{{ url_for('create_explanation', document_id=document.id) }}"
+              data-progress-url="{{ url_for('document_progress', document_id=document.id) }}"
+              data-busy="Wird neu erstellt …"
+              data-confirm="Die bisherige Erklärung wird ersetzt. Fortfahren?">
+        Neu erstellen
+      </button>
+    {% endif %}
+  </div>
+  <p class="status" data-explain-status role="status"></p>
+  <div class="progress" data-explain-progress hidden>
+    <div class="progress-track"><div class="progress-bar"></div></div>
+    <span class="progress-text"></span>
+  </div>
+
+  {% if explain_job %}
+    <div class="notice notice-warning">
+      <p>Die letzte Erklärung wurde unterbrochen: {{ explain_job.error }}</p>
+      <p class="muted">
+        {{ explain_job.completed }} von {{ explain_job.total }} Abschnitten
+        gespeichert. Bereits fertige Abschnitte bleiben erhalten.
+      </p>
+      <button type="button" class="btn js-explain"
+              data-url="{{ url_for('create_explanation', document_id=document.id) }}"
+              data-progress-url="{{ url_for('document_progress', document_id=document.id) }}"
+              data-busy="Wird fortgesetzt …">
+        Fortsetzen
+      </button>
+    </div>
+  {% endif %}
+
+  {% if explanation %}
+    <article class="prose">
+      {{ explanation.content|markdown|safe }}
+    </article>
+    <p class="byline">
+      Erstellt am {{ explanation.created_at|datum }} &middot; Modell: {{ explanation.model }}
+    </p>
+  {% elif not explain_job %}
+    <div class="empty-action">
+      <p>Erstellt eine Erklärung in einfachem Deutsch.</p>
+      <button type="button" class="btn js-explain"
+              data-url="{{ url_for('create_explanation', document_id=document.id) }}"
+              data-progress-url="{{ url_for('document_progress', document_id=document.id) }}"
+              data-busy="Die Erklärung wird erstellt …"
+              {% if autostart %}data-autostart{% endif %}>
+        Erklärung erstellen
+      </button>
+    </div>
+  {% endif %}
+</section>
+
+<section class="panel exercises-panel" id="originalaufgaben">
+  <div class="panel-head">
+    <div>
+      <h2>Aufgaben</h2>
+    </div>
+    <button type="button" class="btn btn-ghost js-exercises"
+            data-url="{{ url_for('create_original_exercises', document_id=document.id) }}"
+            data-busy="Aufgaben werden erkannt …"
+            {% if exercises %}data-confirm="Die bisher erkannten Originalaufgaben werden ersetzt. Fortfahren?"{% endif %}>
+      {% if exercises %}Neu erkennen{% else %}Aufgaben erkennen{% endif %}
+    </button>
+  </div>
+  <p class="status" data-exercises-status role="status"></p>
+  <p class="hint">
+    Originalaufgaben, direkt aus dem PDF ausgeschnitten.
+  </p>
+
+  {% if exercises %}
+    <div class="exercise-list">
+      {% for exercise in exercises %}
+        <article class="original-exercise">
+          <header class="exercise-head">
+            <div>
+              <span class="exercise-label">{{ exercise.label }}</span>
+              <span class="exercise-page">Seite {{ exercise.page }}</span>
+            </div>
+            <span class="badge {% if exercise.source == 'text' or exercise.verified %}badge-green{% endif %}">
+              {% if exercise.source == 'text' %}
+                Original / unverändert
+              {% elif exercise.source == 'scan_transcribed' %}
+                {% if exercise.verified %}
+                  Scan · geprüft
+                {% else %}
+                  Scan · Transkription unbestätigt
+                {% endif %}
+              {% else %}
+                Scan · ohne Vision-Transkription
+              {% endif %}
+            </span>
+          </header>
+          <a href="{{ url_for('original_exercise_image', document_id=document.id, exercise_id=exercise.id) }}"
+             target="_blank" rel="noopener">
+            <img class="exercise-crop"
+                 src="{{ url_for('original_exercise_image', document_id=document.id, exercise_id=exercise.id) }}"
+                 alt="Originalausschnitt: {{ exercise.label }}, Seite {{ exercise.page }}"
+                 loading="lazy">
+          </a>
+          {% if exercise.source == 'scan_transcribed' %}
+            <form method="post"
+                  action="{{ url_for('toggle_original_exercise_verified', document_id=document.id, exercise_id=exercise.id) }}"
+                  class="exercise-verify">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="btn btn-ghost btn-small">
+                {% if exercise.verified %}
+                  Prüfmarkierung entfernen
+                {% else %}
+                  Als geprüft markieren
+                {% endif %}
+              </button>
+            </form>
+          {% endif %}
+          {% if exercise.source_text %}
+            <details class="exercise-text">
+              <summary>Text anzeigen</summary>
+              <pre class="exercise-source">{{ exercise.source_text }}</pre>
+            </details>
+          {% else %}
+            <p class="muted exercise-source-empty">
+              Kein Text extrahiert. Bitte den Originalausschnitt verwenden.
+            </p>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      <p>Noch keine Aufgaben erkannt.</p>
+    </div>
+  {% endif %}
+</section>
+
+<section class="panel tests-panel" id="tests">
+  <div class="panel-head tests-head">
+    <div>
+      <h2>Tests</h2>
+    </div>
+    <form class="test-form" data-test-form
+          data-url="{{ url_for('create_test', document_id=document.id) }}"
+          data-progress-url="{{ url_for('document_progress', document_id=document.id) }}">
+      <label for="question-count">Fragen</label>
+      <select id="question-count" name="count" data-min="1" data-max="{{ max_questions }}">
+        {% for n in [5, 10, 15] if n <= max_questions %}
+          <option value="{{ n }}"{% if n == default_questions %} selected{% endif %}>{{ n }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn">Test erstellen</button>
+    </form>
+  </div>
+
+  <p class="hint">Lösungen werden erst beim Öffnen angezeigt.</p>
+  <p class="status" data-test-status role="status"></p>
+  <div class="progress" data-test-progress hidden>
+    <div class="progress-track"><div class="progress-bar"></div></div>
+    <span class="progress-text"></span>
+  </div>
+
+  {% if test_job %}
+    <div class="notice notice-warning">
+      <p>Der letzte Test wurde unterbrochen: {{ test_job.error }}</p>
+      <p class="muted">
+        {{ test_job.completed }} von {{ test_job.total }} Abschnitten
+        gespeichert. Bereits erzeugte Fragen bleiben erhalten.
+      </p>
+      <button type="button" class="btn js-resume-test"
+              data-url="{{ url_for('create_test', document_id=document.id) }}"
+              data-progress-url="{{ url_for('document_progress', document_id=document.id) }}"
+              data-count="{{ test_job.count or default_questions }}">
+        Fortsetzen
+      </button>
+    </div>
+  {% endif %}
+
+  {% if tests %}
+    <div class="test-list">
+      {% for test in tests %}
+        <details class="test-card" {% if loop.first %}open{% endif %}>
+          <summary>
+            <span class="test-title">Test vom {{ test.created_at|datum }}</span>
+            <span class="test-meta">
+              {{ test.question_count }} {% if test.question_count == 1 %}Frage{% else %}Fragen{% endif %}
+            </span>
+          </summary>
+
+          <div class="test-card-quiz-cta">
+            <span class="hint">Interaktiv beantworten, sofort Feedback erhalten und Ergebnis speichern.</span>
+            <a class="btn btn-primary btn-small" href="{{ url_for('quiz_page', test_id=test.id) }}">Im Quiz üben <span aria-hidden="true">→</span></a>
+          </div>
+
+          <ol class="question-list">
+            {% for q in test.questions %}
+              {% set answer_id = 'answer-' ~ test.id ~ '-' ~ loop.index %}
+              <li class="question">
+                <div class="question-head">
+                  <span class="q-number">{{ loop.index }}</span>
+                  <span class="q-type">
+                    {% if q.typ == 'multiple_choice' %}Multiple Choice{% else %}Offene Frage{% endif %}
+                  </span>
+                </div>
+
+                <div class="question-text">{{ q.frage|markdown|safe }}</div>
+
+                {% if q.typ == 'multiple_choice' %}
+                  <ol class="options">
+                    {% for option in q.optionen %}
+                      <li{% if loop.index0 == q.richtige_option %} data-correct="true"{% endif %}>{{ option }}</li>
+                    {% endfor %}
+                  </ol>
+                {% endif %}
+
+                <button type="button" class="btn btn-small answer-toggle"
+                        aria-expanded="false" aria-controls="{{ answer_id }}">
+                  Antwort anzeigen
+                </button>
+
+                <div class="answer-box" id="{{ answer_id }}" hidden>
+                  <p class="answer-label">Lösung</p>
+                  {% if q.typ == 'multiple_choice' and q.richtige_option >= 0 %}
+                    <p class="correct-answer">
+                      Richtige Antwort:
+                      <strong>{{ ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'][q.richtige_option] }}</strong>
+                    </p>
+                  {% endif %}
+                  <div class="answer-text">{{ q.antwort|markdown|safe }}</div>
+                </div>
+              </li>
+            {% endfor %}
+          </ol>
+        </details>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      <p>Noch kein Test.</p>
+    </div>
+  {% endif %}
+</section>
+</div>
+</div>
+{% endblock %}

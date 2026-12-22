@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Textfeedback &middot; Studienhelfer{% endblock %}
+
+{% block content %}
+<header class="page-hero compact">
+  <div>
+    <p class="eyebrow">Textfeedback</p>
+    <h1>Feedback in <span class="text-lime">vier Kriterien.</span></h1>
+    <p class="lead">
+      Füge einen Aufsatz, eine Zusammenfassung oder eine schriftliche Antwort
+      ein. Du erhältst eine Einschätzung nach vier Kriterien und konkrete
+      Vorschläge für den nächsten Entwurf.
+    </p>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-secondary" href="{{ url_for('solve_page') }}">Aufgaben lösen</a>
+  </div>
+</header>
+
+<div class="paper-layout">
+  <section class="panel paper-panel">
+    <form class="stack-form" data-paper-form data-url="{{ url_for('paper_submit') }}">
+      <label class="field-label" for="paper-text">Dein Text</label>
+      <textarea id="paper-text" name="text" rows="12" minlength="40" maxlength="20000" required
+                placeholder="Füge hier deinen Aufsatz oder deine Antwort ein …"></textarea>
+      <details class="form-extra"{% if run and (run.data.task or run.data.rubric) %} open{% endif %}>
+        <summary>Aufgabe &amp; Bewertungsraster (optional)</summary>
+        <div class="form-extra-body">
+          <label class="field-label" for="paper-task">Fragestellung / Aufgabe</label>
+          <input id="paper-task" type="text" name="task" maxlength="2000"
+                 value="{{ run.data.task if run else '' }}"
+                 placeholder="z. B. Erörtere die Bedeutung von Grundrechten.">
+          <label class="field-label" for="paper-rubric">Bewertungsraster</label>
+          <textarea id="paper-rubric" name="rubric" rows="3" maxlength="2000"
+                    placeholder="z. B. Argumentation 40%, Aufbau 20%, Sprache 20%, Belege 20%">{{ run.data.rubric if run else '' }}</textarea>
+        </div>
+      </details>
+      <div class="form-row form-row-end">
+        <p class="hint">Der Text wird nur an deinen konfigurierten KI-Anbieter geschickt und lokal gespeichert.</p>
+        <button type="submit" class="btn btn-primary btn-lg" data-paper-submit>Text bewerten <span aria-hidden="true">→</span></button>
+      </div>
+      <p class="status" data-paper-status role="status"></p>
+    </form>
+
+    {% if run %}
+      {% set res = run.data.result %}
+      {% set criteria = [
+        ('Argumentation', 'argument', 'These, Begründung, Beispiele'),
+        ('Struktur', 'structure', 'Einleitung, Hauptteil, Schluss'),
+        ('Klarheit', 'clarity', 'Verständlichkeit und Sprachstil'),
+        ('Belege & Zitate', 'citations', 'Quellen, Beispiele, Textbelege')
+      ] %}
+      <article class="grade-result">
+        <div class="grade-top">
+          <div class="grade-ring" style="--score: {{ res.overall }}">
+            <span>{{ res.overall }}</span>
+            <small>von 100</small>
+          </div>
+          <div>
+            <p class="eyebrow">Gesamtbewertung</p>
+            <h2>{% if res.overall >= 85 %}Sehr gut{% elif res.overall >= 70 %}Gut{% elif res.overall >= 55 %}Ausbaufähig{% else %}Überarbeitung nötig{% endif %}</h2>
+            <p class="hint">
+              Bewertet am {{ run.created_at|datum }} · Modell: {{ run.model }}
+              {% if run.data.task %} · Aufgabe: {{ run.data.task }}{% endif %}
+            </p>
+          </div>
+        </div>
+
+        <div class="grade-bars">
+          {% for label, key, description in criteria %}
+            {% set value = res.scores[key] %}
+            <div class="grade-bar">
+              <div class="grade-bar-head">
+                <span><strong>{{ label }}</strong><small>{{ description }}</small></span>
+                <strong>{{ value }}</strong>
+              </div>
+              <div class="grade-track"><i style="width: {{ value }}%"></i></div>
+            </div>
+          {% endfor %}
+        </div>
+
+        <div class="prose grade-feedback">{{ res.feedback|markdown|safe }}</div>
+
+        <div class="grade-lists">
+          <div class="grade-list grade-list-good">
+            <h3>Was bereits gut funktioniert</h3>
+            <ul>
+              {% for item in res.strengths %}<li>{{ item }}</li>{% endfor %}
+            </ul>
+          </div>
+          <div class="grade-list grade-list-todo">
+            <h3>Nächste Schritte</h3>
+            <ul>
+              {% for item in res.improvements %}<li>{{ item }}</li>{% endfor %}
+            </ul>
+          </div>
+        </div>
+      </article>
+    {% endif %}
+  </section>
+
+  <aside class="panel study-side">
+    <div class="side-section">
+      <div class="side-title-row">
+        <h2>Letzte Bewertungen</h2>
+        <span class="pill">{{ history|length }}</span>
+      </div>
+      {% if history %}
+        <div class="history-list">
+          {% for item in history %}
+            <a class="history-row{% if run and run.id == item.id %} is-active{% endif %}"
+               href="{{ url_for('paper_page', run=item.id) }}">
+              <span class="history-score">{{ item.data.result.overall }}</span>
+              <span class="history-copy">
+                <strong>{{ item.data.task or 'Freier Text' }}</strong>
+                <small>{{ item.created_at|datum }} · {{ item.data.text_excerpt[:70] }}{% if item.data.text_excerpt|length > 70 %}…{% endif %}</small>
+              </span>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted">Noch keine Texte bewertet. Deine letzten Bewertungen erscheinen hier.</p>
+      {% endif %}
+    </div>
+
+    <div class="side-section">
+      <h2>Die vier Kriterien</h2>
+      <div class="criteria-list">
+        <div><span class="criteria-num">01</span><span><strong>Argumentation</strong><small>Ist die These klar und begründet?</small></span></div>
+        <div><span class="criteria-num">02</span><span><strong>Struktur</strong><small>Folgt der Text einem roten Faden?</small></span></div>
+        <div><span class="criteria-num">03</span><span><strong>Klarheit</strong><small>Sind Sätze präzise und lesbar?</small></span></div>
+        <div><span class="criteria-num">04</span><span><strong>Belege</strong><small>Werden Aussagen belegt?</small></span></div>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

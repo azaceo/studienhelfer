@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}Flashcards · {{ document.title }} &middot; Studienhelfer{% endblock %}
+
+{% block content %}
+<nav class="breadcrumbs" aria-label="Brotkrumen">
+  <a href="{{ url_for('index') }}">Fächer</a>
+  <span aria-hidden="true">/</span>
+  <a href="{{ url_for('subject_detail', subject_id=subject.id) }}">{{ subject.name }}</a>
+  <span aria-hidden="true">/</span>
+  <a href="{{ url_for('document_detail', document_id=document.id) }}">{{ document.title }}</a>
+  <span aria-hidden="true">/</span>
+  <span>Flashcards</span>
+</nav>
+
+<header class="tool-header compact">
+  <div>
+    <p class="eyebrow">Flashcards · {{ subject.name }}</p>
+    <h1>{{ document.title }}</h1>
+    <p class="lead">
+      {{ stats.cards }} {% if stats.cards == 1 %}Karte{% else %}Karten{% endif %} im Deck ·
+      {{ stats.due }} heute fällig · {{ stats.mastery }}% gemeistert.
+    </p>
+  </div>
+  <div class="tool-header-actions">
+    <button type="button" class="btn btn-primary js-tool-generate"
+            data-url="{{ url_for('generate_flashcards_route', document_id=document.id) }}"
+            data-payload='{"count": 12}'
+            {% if cards %}data-confirm="Das bisherige Deck wird durch 12 neue Karten ersetzt. Fortfahren?"
+            data-confirm-title="Deck neu erstellen"
+            data-confirm-label="Neu erstellen"{% endif %}>
+      {% if cards %}Deck neu erstellen{% else %}Flashcards erstellen{% endif %}
+    </button>
+    <a class="btn btn-ghost" href="{{ url_for('document_detail', document_id=document.id) }}">Zum Dokument</a>
+  </div>
+  <p class="status tool-status" data-tool-status role="status"></p>
+</header>
+
+{% if cards %}
+  <script type="application/json" id="fc-due-data">{{ due_cards|tojson }}</script>
+  <script type="application/json" id="fc-all-data">{{ cards|tojson }}</script>
+
+  <div class="study-layout">
+    <section class="panel study-stage" id="flashcard-review"
+             data-review-url="{{ url_for('review_flashcard_route', card_id=0) }}"
+             data-total="{{ cards|length }}"
+             data-due="{{ due_cards|length }}">
+      <div class="stage-top">
+        <div>
+          <p class="eyebrow">Heute üben</p>
+          <h2 data-fc-heading>{% if due_cards %}Fällige Karten{% else %}Heute erledigt{% endif %}</h2>
+        </div>
+        <span class="pill" data-fc-progress-label>{% if due_cards %}0 / {{ due_cards|length }}{% else %}0 fällig{% endif %}</span>
+      </div>
+      <div class="fc-progress" aria-hidden="true"><span data-fc-progress style="width: 0%"></span></div>
+
+      <div class="fc-empty" data-fc-empty{% if due_cards %} hidden{% endif %}>
+        <span class="fc-empty-icon" aria-hidden="true">✓</span>
+        <h3>Alles wiederholt</h3>
+        <p>Für heute sind keine Karten mehr fällig. Du kannst trotzdem alle {{ cards|length }} Karten durchgehen.</p>
+        <button type="button" class="btn btn-secondary" data-fc-start-all>Alle Karten trotzdem üben</button>
+      </div>
+
+      <div class="fc-stage" data-fc-stage hidden>
+        <div class="fc-card" data-fc-card tabindex="0">
+          <span class="fc-side-tag" data-fc-tag>Vorderseite</span>
+          <p class="fc-front" data-fc-front></p>
+          <div class="fc-back" data-fc-back hidden>
+            <span class="fc-divider" aria-hidden="true"></span>
+            <p data-fc-back-text></p>
+          </div>
+          <p class="fc-hint" data-fc-hint>Klicke auf die Karte, um die Antwort zu sehen.</p>
+        </div>
+
+        <div class="fc-controls">
+          <button type="button" class="btn btn-secondary btn-lg" data-fc-reveal>Aufdecken <span aria-hidden="true">␣</span></button>
+          <div class="fc-rating" data-fc-rating hidden>
+            <button type="button" class="rating-btn rating-again" data-fc-rate="again">
+              <strong>Nochmal</strong><small>in 10 Min.</small>
+            </button>
+            <button type="button" class="rating-btn rating-good" data-fc-rate="good">
+              <strong>Gut</strong><small>morgen wieder</small>
+            </button>
+            <button type="button" class="rating-btn rating-easy" data-fc-rate="easy">
+              <strong>Leicht</strong><small>später wieder</small>
+            </button>
+          </div>
+        </div>
+        <p class="fc-status" data-fc-status role="status"></p>
+      </div>
+
+      <div class="fc-done" data-fc-done hidden>
+        <div class="fc-done-ring"><span data-fc-done-count>0</span><small>Karten</small></div>
+        <h3 data-fc-done-title>Runde abgeschlossen.</h3>
+        <p data-fc-done-text>Deine Bewertungen sind gespeichert. Die nächsten Termine wurden geplant.</p>
+        <div class="fc-done-actions">
+          <button type="button" class="btn btn-primary" data-fc-restart>Noch eine Runde</button>
+          <a class="btn btn-ghost" href="{{ url_for('flashcards_overview') }}">Alle Decks</a>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel study-side">
+      <div class="side-section">
+        <p class="eyebrow">Deck erweitern</p>
+        <h2>Karte hinzufügen</h2>
+        <form method="post" action="{{ url_for('add_flashcard_route', document_id=document.id) }}" class="stack-form compact-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <label class="field-label" for="fc-add-front">Vorderseite (Frage)</label>
+          <textarea id="fc-add-front" name="front" rows="2" maxlength="600" required></textarea>
+          <label class="field-label" for="fc-add-back">Rückseite (Antwort)</label>
+          <textarea id="fc-add-back" name="back" rows="3" maxlength="2000" required></textarea>
+          <button type="submit" class="btn btn-secondary btn-small">Karte hinzufügen</button>
+        </form>
+      </div>
+
+      <div class="side-section">
+        <div class="side-title-row">
+          <h2>Alle Karten</h2>
+          <span class="pill">{{ cards|length }}</span>
+        </div>
+        <div class="deck-cards-list">
+          {% for card in cards %}
+            <article class="mini-card-item">
+              <div class="mini-card-copy">
+                <strong>{{ card.front }}</strong>
+                <p>{{ card.back }}</p>
+                <span class="mini-card-meta">
+                  {% if card.reviews %}
+                    {{ card.reviews }} {% if card.reviews == 1 %}Wiederholung{% else %}Wiederholungen{% endif %} ·
+                    {% if card.interval_days %}{{ card.interval_days }} T. Intervall{% else %}jetzt fällig{% endif %}
+                  {% elif card.id in due_ids %}
+                    neu · fällig
+                  {% else %}
+                    geplant
+                  {% endif %}
+                </span>
+              </div>
+              <div class="mini-card-actions">
+                <span class="pill {% if card.id in due_ids %}pill-lime{% endif %}">
+                  {% if card.id in due_ids %}fällig{% else %}{% if card.interval_days %}{{ card.interval_days }} T.{% else %}bald{% endif %}{% endif %}
+                </span>
+                <form method="post" action="{{ url_for('delete_flashcard_route', card_id=card.id) }}"
+                      data-confirm="Diese Karteikarte wirklich löschen?"
+                      data-confirm-title="Karte löschen" data-confirm-label="Löschen" data-confirm-danger="true">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button type="submit" class="icon-button" aria-label="Karte löschen" title="Karte löschen">×</button>
+                </form>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      </div>
+    </aside>
+  </div>
+{% else %}
+  <section class="empty rich-empty">
+    <span class="empty-icon" aria-hidden="true">▤</span>
+    <h3>Dieses Dokument hat noch kein Deck</h3>
+    <p>Erstelle bis zu 12 Karten aus Erklärung und PDF-Text. Danach kannst du eigene Karten ergänzen oder das Deck neu erstellen.</p>
+    <button type="button" class="btn btn-primary btn-lg js-tool-generate"
+            data-url="{{ url_for('generate_flashcards_route', document_id=document.id) }}"
+            data-payload='{"count": 12}'>
+      Flashcards erstellen
+    </button>
+    <p class="status" data-tool-status role="status"></p>
+  </section>
+{% endif %}
+{% endblock %}

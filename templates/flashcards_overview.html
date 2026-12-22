@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Flashcards &middot; Studienhelfer{% endblock %}
+
+{% block content %}
+<header class="page-hero compact">
+  <div>
+    <p class="eyebrow">Flashcards</p>
+    <h1>Flashcards mit <span class="text-lime">Wiederholungsplan.</span></h1>
+    <p class="lead">
+      Jedes Dokument bildet ein Deck. Deine Bewertung legt den nächsten
+      Wiederholungstermin nach dem Spaced-Repetition-Prinzip fest.
+    </p>
+  </div>
+  <dl class="mini-stat-grid">
+    <div><dt>Karten</dt><dd>{{ stats.total_cards }}</dd></div>
+    <div><dt>Heute fällig</dt><dd>{{ stats.due_cards }}</dd></div>
+    <div><dt>Gemeistert</dt><dd>{{ stats.mastery }}%</dd></div>
+    <div><dt>Serie</dt><dd>{{ stats.streak }} T.</dd></div>
+  </dl>
+</header>
+
+<section class="content-grid cards-2">
+  <div class="panel soft-panel">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">Deine Decks</p>
+        <h2>Nach Dokument</h2>
+      </div>
+      {% if stats.due_cards %}
+        <span class="pill pill-lime">{{ stats.due_cards }} fällig</span>
+      {% endif %}
+    </div>
+
+    {% if decks %}
+      <div class="deck-list">
+        {% for deck in decks %}
+          <a class="deck-row" href="{{ url_for('document_flashcards', document_id=deck.id) }}">
+            <span class="deck-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="M7 9h6M7 13h4M20 7v10a2 2 0 0 1-2 2"/></svg>
+            </span>
+            <span class="deck-info">
+              <strong>{{ deck.title }}</strong>
+              <span>{{ deck.subject_name }} · {{ deck.card_count }} Karten · {{ deck.mastered_count }} gemeistert</span>
+            </span>
+            {% if deck.due_count %}
+              <span class="pill pill-lime">{{ deck.due_count }} fällig</span>
+            {% else %}
+              <span class="pill">heute erledigt</span>
+            {% endif %}
+            <span class="row-arrow" aria-hidden="true">→</span>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty rich-empty">
+        <span class="empty-icon" aria-hidden="true">▤</span>
+        <h3>Noch keine Flashcards</h3>
+        <p>Öffne ein Dokument und erstelle das erste Deck.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <aside class="panel soft-panel">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">Schnellstart</p>
+        <h2>Deck aus Dokument</h2>
+      </div>
+    </div>
+    {% if documents %}
+      <div class="doc-pick-list">
+        {% for doc in documents %}
+          <a class="doc-pick" href="{{ url_for('document_flashcards', document_id=doc.id) }}">
+            <span>
+              <strong>{{ doc.title }}</strong>
+              <small>{{ doc.subject_name }}</small>
+            </span>
+            <span class="pill{% if doc.card_count %} pill-lime{% endif %}">
+              {% if doc.card_count %}{{ doc.card_count }} Karten{% else %}+ Deck{% endif %}
+            </span>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">Lege zuerst ein Fach an und füge ein PDF oder Notizen hinzu.</p>
+      <a class="btn btn-primary btn-small" href="{{ url_for('index') }}">Zu den Fächern</a>
+    {% endif %}
+  </aside>
+</section>
+{% endblock %}

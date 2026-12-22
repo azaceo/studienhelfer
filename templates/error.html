@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Fehler &middot; Studienhelfer{% endblock %}
+
+{% block content %}
+<section class="panel error-panel">
+  <p class="eyebrow">Fehler</p>
+  <h1>Die Anfrage konnte nicht bearbeitet werden.</h1>
+  <p class="lead">{{ message }}</p>
+  <a class="btn" href="{{ url_for('index') }}">Zurück zu den Fächern</a>
+</section>
+{% endblock %}
